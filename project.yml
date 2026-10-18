@@ -28,6 +28,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.carloseduardo.TVRemote
         PRODUCT_NAME: TVRemote
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         GENERATE_INFOPLIST_FILE: YES
         # Merged into the generated Info.plist: ATS settings for the TV on the LAN.
         INFOPLIST_FILE: TVRemote/Info.plist

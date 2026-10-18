@@ -38,7 +38,7 @@ Each subtask is exactly one commit, using Conventional Commits with the message 
 
 - [x] 6.1 Dock icon click: show and bring forward, or hide when already active and in front (activation-time check); closing hides; window visibility reported to the model through occlusion changes — commit: `feat(dock): show and hide the remote from the Dock icon`
 - [x] 6.2 Dock icon menu: status line, "Ligar TV"/"Desligar TV", "Volume +", "Volume −", "Mudo", or "Configurar TV…" when nothing is paired — commit: `feat(dock): add quick actions to the Dock icon menu`
-- [ ] 6.3 App icon: `Scripts/make-icon.swift` draws the icon, and the generated `AppIcon` asset catalog is committed — commit: `feat(app): add the app icon`
+- [x] 6.3 App icon: `Scripts/make-icon.swift` draws the icon, and the generated `AppIcon` asset catalog is committed — commit: `feat(app): add the app icon`
 
 ## 7. Docs and verification
 
