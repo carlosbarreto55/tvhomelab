@@ -16,7 +16,7 @@ Each subtask is exactly one commit, using Conventional Commits with the message 
 
 ## 3. Settings storage (unit tested)
 
-- [ ] 3.1 `KeychainStore` for the token (save, read, delete) with tests on a test-only service name — commit: `feat(storage): keep the pairing token in the Keychain`
+- [x] 3.1 `KeychainStore` for the token (save, read, delete) with tests on a test-only service name — commit: `feat(storage): keep the pairing token in the Keychain`
 - [ ] 3.2 `TVSettings` and `TVSettingsStore` (UserDefaults for host, MAC, name, model and "Manter na frente"; Keychain for the token; save identity without touching the token; forget); tests with an isolated defaults suite — commit: `feat(storage): persist the TV settings`
 
 ## 4. Remote model (unit tested with fakes)
