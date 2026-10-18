@@ -9,7 +9,7 @@ Each subtask is exactly one commit, using Conventional Commits with the message 
 ## 2. TV protocol core (unit tested)
 
 - [x] 2.1 `RemoteKey` and `TVMessage`: key press JSON, channel URL with base64 app name and token, greeting parsing (connect with and without token, unauthorized, timeOut, other); tests — commit: `feat(tv): encode keys and parse the TV's greeting`
-- [ ] 2.2 `DeviceInfo` parsing (name, model, wifiMac, PowerState on/standby/missing) and `HTTPDeviceInfoFetcher`; tests with a recorded response from the real TV (MAC replaced by a fake one) — commit: `feat(tv): read the TV's device information`
+- [x] 2.2 `DeviceInfo` parsing (name, model, wifiMac, PowerState on/standby/missing) and `HTTPDeviceInfoFetcher`; tests with a recorded response from the real TV (MAC replaced by a fake one) — commit: `feat(tv): read the TV's device information`
 - [ ] 2.3 `MACAddress` parsing, `WakeOnLAN` magic packet, subnet broadcast choice from interfaces, and the UDP sender; tests for the packet bytes and the broadcast choice — commit: `feat(tv): turn the TV on with Wake-on-LAN`
 - [ ] 2.4 `RemoteConnection` protocol and `TVSocket` (URLSession WebSocket, trust for the TV's host only, 45 s watchdog, greeting outcome, receive loop, close) — commit: `feat(tv): open the TV's remote control channel`
 - [ ] 2.5 Spike: pair the app's `TVSocket` with the real TV and send `KEY_VOLUP`/`KEY_VOLDOWN` from a temporary debug button; record in `docs/verification.md` whether ATS or TLS needed anything beyond the design, then remove the debug button — commit: `test(tv): verify pairing and keys against the real TV`
