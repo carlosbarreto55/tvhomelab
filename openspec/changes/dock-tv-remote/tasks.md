@@ -42,5 +42,5 @@ Each subtask is exactly one commit, using Conventional Commits with the message 
 
 ## 7. Docs and verification
 
-- [ ] 7.1 `README.md`: what it is, ground rules, requirements, build and run, first launch (Local Network and Keychain prompts), using it (table), how it works, privacy, uninstalling — commit: `docs: add README`
+- [x] 7.1 `README.md`: what it is, ground rules, requirements, build and run, first launch (Local Network and Keychain prompts), using it (table), how it works, privacy, uninstalling — commit: `docs: add README`
 - [ ] 7.2 Manual verification against the real TV following every spec scenario that needs the TV or the Dock; results written to `docs/verification.md` — commit: `test: record manual verification against the TV`
