@@ -27,6 +27,19 @@ final class RenderTests: RemoteModelTestCase {
         try render("setup", try makeModel())
     }
 
+    func testSetupError() async throws {
+        let model = try makeModel()
+        info.current = .failure(URLError(.timedOut))
+        await model.pair(host: "192.168.1.250")
+        try render("setup-error", model)
+    }
+
+    func testSettings() throws {
+        let model = try makeModel(saved: .paired)
+        model.openSettings()
+        try render("settings", model)
+    }
+
     func testRemoteConnected() async throws {
         let model = try makeModel(saved: .paired)
         await model.refreshPower()

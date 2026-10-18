@@ -26,8 +26,7 @@ struct RemoteView: View {
             ProgressView()
                 .frame(maxWidth: .infinity, minHeight: 200)
         case .setup:
-            Text("Configurar TV")
-                .frame(maxWidth: .infinity, minHeight: 200)
+            SetupView(model: model)
         case .remote:
             Text("Controle")
                 .frame(maxWidth: .infinity, minHeight: 420)
