@@ -62,6 +62,7 @@ final class RemoteModel {
     @ObservationIgnored private let waker: TVWaking
     @ObservationIgnored private let makeConnection: @MainActor () -> RemoteConnection
     @ObservationIgnored let timing: Timing
+    @ObservationIgnored private var connection: RemoteConnection?
 
     init(store: TVSettingsStore = TVSettingsStore(),
          deviceInfo: DeviceInfoFetching = HTTPDeviceInfoFetcher(),
@@ -111,5 +112,119 @@ final class RemoteModel {
         keepsOnTop = on
         store.keepsOnTop = on
         onKeepsOnTopChange?(on)
+    }
+
+    // MARK: - Setup
+
+    enum SetupMessage {
+        static let emptyHost = "Digite o endereço da TV."
+        static func notFound(_ host: String) -> String {
+            "Nenhuma TV respondeu em \(host). Confira o endereço e se a TV está ligada."
+        }
+        static let standby = "A TV está em espera. Ligue a TV e tente de novo."
+        static let timedOut = "Ninguém respondeu ao pedido na TV a tempo. Tente de novo e escolha Permitir na TV."
+        static let refused = "A TV recusou o acesso. Tente de novo e escolha Permitir na TV."
+        static let channelFailed = "Não foi possível conectar ao controle da TV. Se o macOS perguntou sobre a rede local, permita o acesso em Ajustes do Sistema › Privacidade e Segurança › Rede Local."
+        static let saveFailed = "Não foi possível guardar o acesso à TV no Keychain."
+    }
+
+    /// Reads the TV's identity, pairs (the TV may ask "Allow this device?"),
+    /// and saves the TV only when pairing succeeds.
+    func pair(host rawHost: String) async {
+        let host = rawHost.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !host.isEmpty else {
+            setupError = SetupMessage.emptyHost
+            return
+        }
+        guard !isPairing else { return }
+        isPairing = true
+        setupError = nil
+        defer { isPairing = false }
+
+        let info: DeviceInfo
+        do {
+            info = try await deviceInfo.fetch(host: host)
+        } catch {
+            setupError = SetupMessage.notFound(host)
+            return
+        }
+        guard info.power == .on else {
+            setupError = SetupMessage.standby
+            return
+        }
+
+        dropConnection()
+        let savedToken = settings?.host == host ? settings?.token : nil
+        let connection = makeConnection()
+        let newToken: String?
+        do {
+            newToken = try await connection.open(host: host, token: savedToken)
+        } catch RemoteConnectionError.unauthorized {
+            setupError = SetupMessage.refused
+            return
+        } catch RemoteConnectionError.timedOut {
+            setupError = SetupMessage.timedOut
+            return
+        } catch {
+            setupError = SetupMessage.channelFailed
+            return
+        }
+
+        let paired = TVSettings(host: host, mac: info.mac, name: info.name, model: info.model,
+                                token: newToken ?? savedToken)
+        do {
+            try store.save(paired)
+        } catch {
+            connection.close()
+            setupError = SetupMessage.saveFailed
+            return
+        }
+        Logger.model.info("paired, token saved: \(paired.token != nil)")
+        settings = paired
+        adopt(connection)
+        power = .on
+        link = .connected
+        route = .remote
+    }
+
+    /// "Configurações da TV".
+    func openSettings() {
+        guard settings != nil, !isPairing else { return }
+        setupError = nil
+        route = .setup
+    }
+
+    func cancelSetup() {
+        guard settings != nil, !isPairing else { return }
+        setupError = nil
+        route = .remote
+    }
+
+    /// "Esquecer TV".
+    func forget() {
+        dropConnection()
+        do {
+            try store.forget()
+        } catch {
+            Logger.model.error("forget failed: \(String(describing: error), privacy: .public)")
+        }
+        settings = nil
+        power = .unknown
+        link = .idle
+        isWaking = false
+        setupError = nil
+        route = .setup
+    }
+
+    // MARK: - Connection
+
+    private func adopt(_ connection: RemoteConnection) {
+        self.connection = connection
+    }
+
+    private func dropConnection() {
+        connection?.close()
+        connection = nil
+        if link != .denied { link = .idle }
     }
 }
