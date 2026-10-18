@@ -1,0 +1,44 @@
+schema: spec-driven
+
+context: |
+  Product: a macOS app that works as a remote control for the user's own Samsung TV
+  over the home network. Personal study project and proof of concept: not commercial,
+  local network only, no cloud, no firmware changes, no bypassing security.
+  It lives in the Dock (regular app with a Dock icon): clicking the Dock icon shows or
+  hides a small remote window, and the Dock icon's right-click menu has quick actions
+  (turn on, turn off, volume, mute). A phone remote is a later, separate change.
+  The user is Brazilian: UI copy is in Portuguese (pt-BR).
+
+  Tech stack: Swift, SwiftUI, macOS 14+, built with XcodeGen (project.yml) and a
+  Makefile like the user's HomeView project (../home-view), ad-hoc signed, not
+  sandboxed. Use HomeView's panel look as the UI reference (header with title and a
+  "…" menu, content, footer with a colored status dot and status text). The pairing
+  token lives in the macOS Keychain, never in code, files or logs. XCTest unit tests.
+  We use conventional commits.
+
+  Domain (verified against the real TV with tv.py and wol.py in this repo):
+  - TV: Samsung UN50BU8000GXZD (2022, Tizen), on Wi-Fi at 192.168.1.6.
+  - Device info (no auth): GET http://HOST:8001/api/v2/ returns JSON with
+    device.name ("TV Cadu"), device.modelName, device.wifiMac, device.PowerState
+    ("on"/"standby"), device.TokenAuthSupport "true". It may be slow on the first request.
+  - Remote control: wss://HOST:8002/api/v2/channels/samsung.remote.control?name=<base64 name>
+    with a self-signed certificate. First connection shows "Allow this device?" on
+    the TV; the ms.channel.connect reply carries data.token; reconnect with &token=...
+    and no prompt appears. The token is tied to the app name. If nobody answers, the
+    TV sends ms.channel.timeOut (about 30 s); a refusal is ms.channel.unauthorized.
+  - Keys: {"method":"ms.remote.control","params":{"Cmd":"Click","DataOfCmd":"KEY_…",
+    "Option":"false","TypeOfRemote":"SendRemoteKey"}}. Wait a moment before closing
+    the socket after a send, or the key can be dropped.
+  - Power on: Wake-on-LAN magic packet to the Wi-Fi MAC, sent to the subnet broadcast
+    (192.168.1.255 here), 3 copies; verified working (TV reported on ~4 s later).
+    KEY_POWER turns it off. While off, port 8002 is closed and 8001 may not answer.
+  - macOS asks for Local Network permission on first access.
+  - Never put the TV's MAC addresses or serial number in docs or screenshots meant
+    to be shared; the app reads the MAC from the TV instead of hardcoding it.
+
+rules:
+  tasks:
+    - 'Each subtask is exactly one commit. End every subtask line with its Conventional Commits message, as "— commit: `type(scope): summary`".'
+    - "The commit holds the subtask's code, its tests, and tasks.md with that box ticked; every commit builds and passes the unit tests."
+    - "Problems found later get their own `fix(scope): …` commit; never amend an earlier subtask's commit."
+    - "Subtasks that only investigate or verify still produce a commit, by writing their findings or results to a file."
