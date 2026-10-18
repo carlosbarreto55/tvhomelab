@@ -6,6 +6,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let model: RemoteModel
     private var window: NSWindow!
     private var keyMonitor: Any?
+    private var visibilityObserver: NSObjectProtocol?
+    private var activatedAt: Date?
 
     init(model: RemoteModel? = nil) {
         self.model = model ?? RemoteModel()
@@ -19,7 +21,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         model.onKeepsOnTopChange = { [weak self] on in self?.applyKeepsOnTop(on) }
         applyKeepsOnTop(model.keepsOnTop)
         watchKeys()
+        watchVisibility()
         showWindow()
+    }
+
+    /// The model checks the TV more often, and keeps the channel open, while
+    /// the window is on screen. Occlusion covers showing, hiding, closing,
+    /// minimizing and being completely covered.
+    private func watchVisibility() {
+        visibilityObserver = NotificationCenter.default.addObserver(
+            forName: NSWindow.didChangeOcclusionStateNotification, object: window, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.model.windowVisibilityChanged(self.window.occlusionState.contains(.visible))
+            }
+        }
+    }
+
+    func applicationWillBecomeActive(_ notification: Notification) {
+        activatedAt = Date()
     }
 
     /// The keyboard works as the remote in the remote window, except for
@@ -44,12 +65,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         false
     }
 
+    /// A click on the Dock icon: show and bring the window forward, or hide
+    /// it when it is already in front.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        showWindow()
+        let onScreen = window.isVisible && !window.isMiniaturized
+        switch DockClick.action(windowOnScreen: onScreen,
+                                secondsSinceActivation: activatedAt.map { Date().timeIntervalSince($0) }) {
+        case .show: showWindow()
+        case .hide: window.orderOut(nil)
+        }
         return false
     }
 
     private func showWindow() {
+        if window.isMiniaturized { window.deminiaturize(nil) }
         window.makeKeyAndOrderFront(nil)
         NSApp.activate()
     }
