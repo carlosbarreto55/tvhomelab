@@ -26,18 +26,23 @@ protocol RemoteConnection: AnyObject {
 @MainActor
 final class TVSocket: RemoteConnection {
     /// 12 characters, so its base64 form has no padding.
-    static let appName = "TVRemote Mac"
+    nonisolated static let appName = "TVRemote Mac"
 
     /// The TV gives up on its own prompt after about 30 s.
     private static let openTimeout: TimeInterval = 45
 
     var onClose: (() -> Void)?
+    private let appName: String
     private var session: URLSession?
     private var task: URLSessionWebSocketTask?
 
+    init(appName: String = TVSocket.appName) {
+        self.appName = appName
+    }
+
     func open(host: String, token: String?) async throws -> String? {
         close()
-        guard let url = TVMessage.channelURL(host: host, appName: Self.appName, token: token) else {
+        guard let url = TVMessage.channelURL(host: host, appName: appName, token: token) else {
             throw RemoteConnectionError.unreachable
         }
         let session = URLSession(configuration: .ephemeral, delegate: TVCertificateTrust(host: host), delegateQueue: nil)

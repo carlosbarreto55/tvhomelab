@@ -12,7 +12,7 @@ Each subtask is exactly one commit, using Conventional Commits with the message 
 - [x] 2.2 `DeviceInfo` parsing (name, model, wifiMac, PowerState on/standby/missing) and `HTTPDeviceInfoFetcher`; tests with a recorded response from the real TV (MAC replaced by a fake one) — commit: `feat(tv): read the TV's device information`
 - [x] 2.3 `MACAddress` parsing, `WakeOnLAN` magic packet, subnet broadcast choice from interfaces, and the UDP sender; tests for the packet bytes and the broadcast choice — commit: `feat(tv): turn the TV on with Wake-on-LAN`
 - [x] 2.4 `RemoteConnection` protocol and `TVSocket` (URLSession WebSocket, trust for the TV's host only, 45 s watchdog, greeting outcome, receive loop, close) — commit: `feat(tv): open the TV's remote control channel`
-- [ ] 2.5 Spike: pair the app's `TVSocket` with the real TV and send `KEY_VOLUP`/`KEY_VOLDOWN` from a temporary debug button; record in `docs/verification.md` whether ATS or TLS needed anything beyond the design, then remove the debug button — commit: `test(tv): verify pairing and keys against the real TV`
+- [x] 2.5 Spike: pair the app's `TVSocket` with the real TV and send `KEY_VOLUP`/`KEY_VOLDOWN` from a temporary debug button; record in `docs/verification.md` whether ATS or TLS needed anything beyond the design, then remove the debug button — commit: `test(tv): verify pairing and keys against the real TV`
 
 ## 3. Settings storage (unit tested)
 
