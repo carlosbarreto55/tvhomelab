@@ -63,6 +63,13 @@ final class RemoteModel {
     @ObservationIgnored private let makeConnection: @MainActor () -> RemoteConnection
     @ObservationIgnored let timing: Timing
     @ObservationIgnored private var connection: RemoteConnection?
+    @ObservationIgnored private var connectTask: Task<Bool, Never>?
+    @ObservationIgnored private var pollTask: Task<Void, Never>?
+    @ObservationIgnored private var idleCloseTask: Task<Void, Never>?
+    @ObservationIgnored private var missedChecks = 0
+    @ObservationIgnored private var nextConnectAttempt = Date.distantPast
+    @ObservationIgnored private var wakeDeadline: Date?
+    @ObservationIgnored private var ignoreOnUntil: Date?
 
     init(store: TVSettingsStore = TVSettingsStore(),
          deviceInfo: DeviceInfoFetching = HTTPDeviceInfoFetcher(),
@@ -81,6 +88,21 @@ final class RemoteModel {
         settings = store.load()
         keepsOnTop = store.keepsOnTop
         route = settings == nil ? .setup : .remote
+        restartPolling()
+    }
+
+    /// The window was shown or hidden (or covered completely).
+    func windowVisibilityChanged(_ visible: Bool) {
+        guard visible != isWindowVisible else { return }
+        isWindowVisible = visible
+        if visible {
+            idleCloseTask?.cancel()
+            idleCloseTask = nil
+        } else {
+            scheduleIdleClose()
+        }
+        // Check now, and at the new interval from then on.
+        restartPolling()
     }
 
     var status: RemoteStatus {
@@ -184,7 +206,9 @@ final class RemoteModel {
         adopt(connection)
         power = .on
         link = .connected
+        missedChecks = 0
         route = .remote
+        restartPolling()
     }
 
     /// "Configurações da TV".
@@ -202,6 +226,8 @@ final class RemoteModel {
 
     /// "Esquecer TV".
     func forget() {
+        pollTask?.cancel()
+        pollTask = nil
         dropConnection()
         do {
             try store.forget()
@@ -216,15 +242,170 @@ final class RemoteModel {
         route = .setup
     }
 
+    // MARK: - Power state
+
+    private var pollInterval: Duration {
+        if isWaking { return timing.wakingPoll }
+        return isWindowVisible ? timing.visiblePoll : timing.hiddenPoll
+    }
+
+    private func restartPolling() {
+        pollTask?.cancel()
+        pollTask = nil
+        guard timing.polls, settings != nil else { return }
+        pollTask = Task { [weak self] in
+            while !Task.isCancelled {
+                guard let self else { return }
+                await self.refreshPower()
+                guard !Task.isCancelled else { return }
+                try? await Task.sleep(for: self.pollInterval)
+            }
+        }
+    }
+
+    /// Asks the TV whether it is on. A TV that was on counts as off only
+    /// after two checks in a row get no answer, since it can be slow.
+    func refreshPower() async {
+        guard let host = settings?.host else { return }
+        let info = try? await deviceInfo.fetch(host: host)
+        guard settings?.host == host else { return }
+        if let info {
+            missedChecks = 0
+            updateIdentity(info)
+            let reported: Power = info.power == .on ? .on : .standby
+            // Just turned off: the TV still says "on" while it shuts down.
+            if reported == .on, let until = ignoreOnUntil, Date() < until { return }
+            apply(reported)
+        } else {
+            missedChecks += 1
+            if power != .on || missedChecks >= 2 { apply(.off) }
+        }
+    }
+
+    private func apply(_ new: Power) {
+        power = new
+        if new == .on {
+            ignoreOnUntil = nil
+            isWaking = false
+            wakeDeadline = nil
+            connectIfNeeded()
+        } else {
+            if isWaking, let wakeDeadline, Date() >= wakeDeadline {
+                isWaking = false
+                self.wakeDeadline = nil
+            }
+            dropConnection()
+        }
+    }
+
+    /// Keeps the saved name, model and MAC address in step with the TV.
+    private func updateIdentity(_ info: DeviceInfo) {
+        guard var updated = settings else { return }
+        updated.name = info.name
+        updated.model = info.model
+        updated.mac = info.mac ?? updated.mac
+        guard updated != settings else { return }
+        settings = updated
+        store.saveIdentity(updated)
+    }
+
     // MARK: - Connection
+
+    /// Opens the channel on its own only while the remote is on screen.
+    private func connectIfNeeded() {
+        guard isWindowVisible, route == .remote, power == .on, link == .idle,
+              connectTask == nil, Date() >= nextConnectAttempt
+        else { return }
+        Task { await connect() }
+    }
+
+    /// Opens the channel unless it is open; callers at the same time share one attempt.
+    @discardableResult
+    func connect() async -> Bool {
+        if link == .connected, connection != nil { return true }
+        if let connectTask { return await connectTask.value }
+        guard let settings, link != .denied else { return false }
+        let task = Task { await openConnection(settings) }
+        connectTask = task
+        let connected = await task.value
+        connectTask = nil
+        return connected
+    }
+
+    private func openConnection(_ settings: TVSettings) async -> Bool {
+        // Without a token the TV is sure to ask; with one it asks only if it
+        // forgot the app, which shows as no answer for a moment.
+        link = settings.token == nil ? .awaitingApproval : .connecting
+        let hint = Task { [timing] in
+            try? await Task.sleep(for: timing.approvalHint)
+            if !Task.isCancelled, link == .connecting { link = .awaitingApproval }
+        }
+        defer { hint.cancel() }
+
+        let connection = makeConnection()
+        do {
+            let newToken = try await connection.open(host: settings.host, token: settings.token)
+            guard self.settings?.host == settings.host else {
+                connection.close()
+                return false
+            }
+            adopt(connection)
+            link = .connected
+            if let newToken, newToken != self.settings?.token { save(token: newToken) }
+            return true
+        } catch RemoteConnectionError.unauthorized {
+            link = .denied
+        } catch RemoteConnectionError.timedOut {
+            link = .denied
+        } catch {
+            Logger.model.error("connect failed: \(String(describing: error), privacy: .public)")
+            link = .idle
+            nextConnectAttempt = Date() + timing.retryAfterFailure
+        }
+        return false
+    }
+
+    /// "Tentar de novo": the TV shows its prompt again.
+    func retryAccess() {
+        guard link == .denied else { return }
+        link = .idle
+        nextConnectAttempt = .distantPast
+        Task { await connect() }
+    }
 
     private func adopt(_ connection: RemoteConnection) {
         self.connection = connection
+        connection.onClose = { [weak self, weak connection] in
+            guard let self, let connection, connection === self.connection else { return }
+            self.connection = nil
+            if self.link == .connected { self.link = .idle }
+            self.connectIfNeeded()
+        }
+    }
+
+    private func save(token: String) {
+        settings?.token = token
+        do {
+            try store.saveToken(token)
+        } catch {
+            Logger.model.error("saving the token failed: \(String(describing: error), privacy: .public)")
+        }
     }
 
     private func dropConnection() {
         connection?.close()
         connection = nil
         if link != .denied { link = .idle }
+    }
+
+    /// Closes the channel a while after the window hides, unless it shows again.
+    private func scheduleIdleClose() {
+        idleCloseTask?.cancel()
+        guard !isWindowVisible else { return }
+        idleCloseTask = Task { [timing] in
+            try? await Task.sleep(for: timing.idleClose)
+            guard !Task.isCancelled, !isWindowVisible else { return }
+            dropConnection()
+        }
     }
 }
