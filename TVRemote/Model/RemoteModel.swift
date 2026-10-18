@@ -242,6 +242,86 @@ final class RemoteModel {
         route = .setup
     }
 
+    // MARK: - Keys and power
+
+    /// Whether the power button can do something now.
+    var canTogglePower: Bool {
+        power == .on || canTurnOn
+    }
+
+    /// Turning on needs the MAC address the TV reported when it was paired.
+    var canTurnOn: Bool {
+        settings?.mac.flatMap(MACAddress.init) != nil
+    }
+
+    /// The other keys work only while the TV is on and allowed the app.
+    var canSendKeys: Bool {
+        power == .on && link != .denied
+    }
+
+    /// Fire-and-forget form of `send(_:)` for buttons, menus and keys.
+    func press(_ key: RemoteKey) {
+        Task { await send(key) }
+    }
+
+    func send(_ key: RemoteKey) async {
+        if key == .power {
+            await togglePower()
+            return
+        }
+        guard canSendKeys else { return }
+        if await deliver(key) { return }
+        guard link != .denied else { return }
+        // The channel may have gone stale: once more on a fresh one.
+        dropConnection()
+        await deliver(key)
+    }
+
+    func togglePower() async {
+        if power == .on {
+            await turnOff()
+        } else {
+            turnOn()
+        }
+    }
+
+    /// Sends the Wake-on-LAN magic packet and waits for the TV to report it is on.
+    func turnOn() {
+        guard power != .on, let settings, let mac = settings.mac.flatMap(MACAddress.init) else { return }
+        do {
+            try waker.wake(mac, near: settings.host)
+        } catch {
+            Logger.model.error("wake failed: \(String(describing: error), privacy: .public)")
+            return
+        }
+        isWaking = true
+        wakeDeadline = Date() + timing.wakeTimeout
+        ignoreOnUntil = nil
+        restartPolling()
+    }
+
+    func turnOff() async {
+        guard power == .on, await deliver(.power) else { return }
+        try? await Task.sleep(for: timing.closeDelay)
+        ignoreOnUntil = Date() + timing.powerOffGrace
+        isWaking = false
+        power = .standby
+        dropConnection()
+    }
+
+    @discardableResult
+    private func deliver(_ key: RemoteKey) async -> Bool {
+        guard await connect(), let connection else { return false }
+        do {
+            try await connection.send(key)
+        } catch {
+            Logger.model.error("send \(key.rawValue, privacy: .public) failed: \(String(describing: error), privacy: .public)")
+            return false
+        }
+        scheduleIdleClose()
+        return true
+    }
+
     // MARK: - Power state
 
     private var pollInterval: Duration {
