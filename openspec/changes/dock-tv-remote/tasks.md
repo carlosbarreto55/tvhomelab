@@ -21,7 +21,7 @@ Each subtask is exactly one commit, using Conventional Commits with the message 
 
 ## 4. Remote model (unit tested with fakes)
 
-- [ ] 4.1 `RemoteModel` skeleton with injectable fetcher, connection factory, waker, store and `Timing`; routes (`loading`, `setup`, `remote`) on start; `RemoteStatus` derived from power, link and waking; tests — commit: `feat(model): add remote model with routes and status`
+- [x] 4.1 `RemoteModel` skeleton with injectable fetcher, connection factory, waker, store and `Timing`; routes (`loading`, `setup`, `remote`) on start; `RemoteStatus` derived from power, link and waking; tests — commit: `feat(model): add remote model with routes and status`
 - [ ] 4.2 Pairing: `pair(host:)` reads device info, handles standby/unreachable, opens the channel, saves settings and token only on success, maps outcomes to the spec's messages; change settings, cancel, forget; tests for every scenario — commit: `feat(model): pair with the TV from the setup form`
 - [ ] 4.3 Power state polling (1/3/15 s, two misses before off, identity updates) and connection lifecycle (auto-connect while visible and on, shared connect task, 10 s backoff, sticky denied with retry, 2 s approval hint, idle close 60 s after hiding); tests — commit: `feat(model): follow the TV's power state and connection`
 - [ ] 4.4 Keys and power: `press(key)` with reconnect-and-retry once, `turnOn` (Wake-on-LAN, waking up to 40 s), `turnOff` (`KEY_POWER`, standby, 8 s grace); tests — commit: `feat(model): send keys and turn the TV on and off`
