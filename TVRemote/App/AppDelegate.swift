@@ -3,10 +3,19 @@ import SwiftUI
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    let model: RemoteModel
     private var window: NSWindow!
 
+    init(model: RemoteModel? = nil) {
+        self.model = model ?? RemoteModel()
+        super.init()
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
+        model.start()
         window = makeWindow()
+        model.onKeepsOnTopChange = { [weak self] on in self?.applyKeepsOnTop(on) }
+        applyKeepsOnTop(model.keepsOnTop)
         showWindow()
     }
 
@@ -25,13 +34,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.activate()
     }
 
+    private func applyKeepsOnTop(_ on: Bool) {
+        window?.level = on ? .floating : .normal
+    }
+
+    /// A small window whose title bar holds the SwiftUI header: transparent,
+    /// no title, and an empty unified toolbar so it is as tall as the header
+    /// with the window buttons centered in it.
     private func makeWindow() -> NSWindow {
-        let hosting = NSHostingController(rootView: Text("Controle TV").frame(width: 300, height: 200))
+        let hosting = NSHostingController(rootView: RemoteView(model: model))
         hosting.sizingOptions = [.preferredContentSize]
         let window = NSWindow(contentViewController: hosting)
-        window.styleMask = [.titled, .closable, .miniaturizable]
+        window.styleMask = [.titled, .closable, .miniaturizable, .fullSizeContentView]
         window.title = "Controle TV"
+        window.titleVisibility = .hidden
+        window.titlebarAppearsTransparent = true
+        window.toolbar = NSToolbar(identifier: "remote")
+        window.toolbarStyle = .unified
+        window.isMovableByWindowBackground = true
         window.isReleasedWhenClosed = false
+        window.setFrameAutosaveName("RemoteWindow")
+        if !window.setFrameUsingName("RemoteWindow") {
+            window.center()
+        }
         return window
     }
 }

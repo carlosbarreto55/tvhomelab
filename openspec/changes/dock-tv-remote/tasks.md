@@ -28,7 +28,7 @@ Each subtask is exactly one commit, using Conventional Commits with the message 
 
 ## 5. Interface
 
-- [ ] 5.1 Window chrome: hidden title bar, unified empty toolbar, 52 pt header with the title and the "…" menu ("Configurações da TV", "Manter na frente", "Sair"), footer with status dot, text, "Tentar de novo" and model; frame autosave; floating level — commit: `feat(ui): add remote window header, menu and footer`
+- [x] 5.1 Window chrome: hidden title bar, unified empty toolbar, 52 pt header with the title and the "…" menu ("Configurações da TV", "Manter na frente", "Sair"), footer with status dot, text, "Tentar de novo" and model; frame autosave; floating level — commit: `feat(ui): add remote window header, menu and footer`
 - [ ] 5.2 Setup form ("Configurar TV", address prefilled, hint, progress while pairing, error messages, "Conectar"/"Cancelar"/"Esquecer TV") — commit: `feat(ui): add the TV setup form`
 - [ ] 5.3 Remote pad: key styles, power and source, directional pad with OK, "Voltar"/"Início", VOL and CH rockers, mute; repeat while held; tooltips; disabled states — commit: `feat(ui): add the remote control pad`
 - [ ] 5.4 `KeyboardShortcuts` mapping with tests, and the key monitor in the delegate (only in the remote route, no Cmd/Ctrl/Option, not while editing text) — commit: `feat(ui): control the TV from the keyboard`
