@@ -28,8 +28,7 @@ struct RemoteView: View {
         case .setup:
             SetupView(model: model)
         case .remote:
-            Text("Controle")
-                .frame(maxWidth: .infinity, minHeight: 420)
+            RemotePad(model: model)
         }
     }
 }
