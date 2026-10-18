@@ -13,6 +13,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        NSApp.mainMenu = MainMenu.make()
         model.start()
         window = makeWindow()
         model.onKeepsOnTopChange = { [weak self] on in self?.applyKeepsOnTop(on) }

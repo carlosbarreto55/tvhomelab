@@ -32,7 +32,7 @@ Each subtask is exactly one commit, using Conventional Commits with the message 
 - [x] 5.2 Setup form ("Configurar TV", address prefilled, hint, progress while pairing, error messages, "Conectar"/"Cancelar"/"Esquecer TV") — commit: `feat(ui): add the TV setup form`
 - [x] 5.3 Remote pad: key styles, power and source, directional pad with OK, "Voltar"/"Início", VOL and CH rockers, mute; repeat while held; tooltips; disabled states — commit: `feat(ui): add the remote control pad`
 - [x] 5.4 `KeyboardShortcuts` mapping with tests, and the key monitor in the delegate (only in the remote route, no Cmd/Ctrl/Option, not while editing text) — commit: `feat(ui): control the TV from the keyboard`
-- [ ] 5.5 Standard menus (app, "Editar", "Janela") — commit: `feat(app): add the standard app menus`
+- [x] 5.5 Standard menus (app, "Editar", "Janela") — commit: `feat(app): add the standard app menus`
 
 ## 6. Dock integration
 
