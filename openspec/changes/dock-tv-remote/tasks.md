@@ -3,7 +3,7 @@ Each subtask is exactly one commit, using Conventional Commits with the message 
 ## 1. Project setup
 
 - [x] 1.1 Write `project.yml` (XcodeGen): app target `TVRemote` (macOS 14, bundle id `com.carloseduardo.TVRemote`, display name "Controle TV", `NSLocalNetworkUsageDescription` in pt-BR, `NSPrincipalClass`, partial `Info.plist` with `NSAllowsLocalNetworking`, no sandbox, no hardened runtime, ad-hoc signing), test target `TVRemoteTests` hosted in the app — commit: `build: add XcodeGen project spec`
-- [ ] 1.2 Add a `Makefile` with `generate`, `build`, `test`, `run` and `clean` using `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` — commit: `build: add Makefile for command-line builds`
+- [x] 1.2 Add a `Makefile` with `generate`, `build`, `test`, `run` and `clean` using `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` — commit: `build: add Makefile for command-line builds`
 - [ ] 1.3 Minimal AppKit-lifecycle app (`@main` + `AppDelegate`) that shows one placeholder SwiftUI window, has a Dock icon, does not quit when the window closes, and an empty test that passes — commit: `feat(app): add Dock app shell with placeholder window`
 
 ## 2. TV protocol core (unit tested)
