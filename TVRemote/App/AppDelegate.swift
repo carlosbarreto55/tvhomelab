@@ -66,16 +66,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// menu shortcuts and while a text field is being edited.
     private func watchKeys() {
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            MainActor.assumeIsolated {
-                guard let self, event.window === self.window, self.model.route == .remote,
-                      event.modifierFlags.intersection([.command, .control, .option]).isEmpty,
+            let eventWindow = event.window
+            let keyCode = event.keyCode
+            let characters = event.charactersIgnoringModifiers
+            let plain = event.modifierFlags.intersection([.command, .control, .option]).isEmpty
+            let handled = MainActor.assumeIsolated { () -> Bool in
+                guard let self, plain, eventWindow === self.window, self.model.route == .remote,
                       !(self.window.firstResponder is NSText),
-                      let key = KeyboardShortcuts.key(keyCode: event.keyCode,
-                                                      characters: event.charactersIgnoringModifiers)
-                else { return event }
+                      let key = KeyboardShortcuts.key(keyCode: keyCode, characters: characters)
+                else { return false }
                 self.model.press(key)
-                return nil
+                return true
             }
+            return handled ? nil : event
         }
     }
 
