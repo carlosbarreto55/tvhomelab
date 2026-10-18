@@ -43,6 +43,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         activatedAt = Date()
     }
 
+    /// Right-click on the Dock icon. Built from the last known state; the
+    /// TV is asked again so the next opening is current.
+    func applicationDockMenu(_ sender: NSApplication) -> NSMenu? {
+        let menu = DockMenu.make(DockMenu.entries(for: model)) { [weak self] action in
+            self?.perform(action)
+        }
+        Task { await model.refreshPower() }
+        return menu
+    }
+
+    private func perform(_ action: DockMenu.Action) {
+        switch action {
+        case .setup: showWindow()
+        case .turnOn: model.turnOn()
+        case .turnOff: Task { await model.turnOff() }
+        case .key(let key): model.press(key)
+        }
+    }
+
     /// The keyboard works as the remote in the remote window, except for
     /// menu shortcuts and while a text field is being edited.
     private func watchKeys() {
