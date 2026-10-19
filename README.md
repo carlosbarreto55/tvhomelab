@@ -1,4 +1,17 @@
-# TV Home Lab
+<p align="center">
+  <img src="docs/images/icon.png" width="128" alt="Controle TV app icon">
+</p>
+
+<h1 align="center">TV Home Lab</h1>
+
+<p align="center">
+  A native macOS menu bar remote for a Samsung Smart TV, over the local network.<br>
+  Swift · SwiftUI · AppKit · WebSocket (TLS) · Wake-on-LAN · Keychain · XCTest
+</p>
+
+<p align="center">
+  <img src="docs/images/remote.png" width="300" alt="The Controle TV remote panel, connected to the TV">
+</p>
 
 A personal study project: controlling my own Samsung TV from the Mac over the
 home network, using the same local interface the official Samsung apps use.
@@ -10,29 +23,26 @@ It has two parts:
 - **`tv.py` and `wol.py`**, the Python proof of concept: pair and send one key,
   and turn the TV on with Wake-on-LAN.
 - **Controle TV** (`TVRemote/`), a small native macOS remote that lives in
-  the Dock.
+  the menu bar.
 
 The app's interface is in Brazilian Portuguese.
 
 ## Controle TV
 
-Click its icon in the Dock and the remote opens; click it again while the
-remote is in front and it hides. Right-click the icon to turn the TV on or
-off, change the volume or mute it without opening the window.
+Click the TV icon in the menu bar and the remote opens in a panel below it;
+click elsewhere, press Esc or click the icon again and it closes.
 
 ### Features
 
-- **Lives in the Dock.** Clicking the icon shows the remote or brings it
-  forward; a second click while it is in front hides it. Closing the window
-  hides it too; the app keeps running.
-- **Dock quick actions.** The icon's menu shows the TV's status and "Ligar
-  TV", or "Desligar TV", "Volume +", "Volume −" and "Mudo" when it is on.
+- **Lives in the menu bar only.** No Dock icon, no Cmd+Tab entry, no window
+  at launch. The panel opens to the right of the menu bar icon and closes
+  when you click elsewhere, like HomeView's.
 - **A full remote.** Power, input source, a directional pad with OK, "Voltar",
   "Início", volume and channel rockers, and mute. Arrows, volume and channel
   repeat while held.
 - **The keyboard works too.** Arrow keys, Return (OK), Esc or Delete
   ("Voltar"), H ("Início"), + and − (volume), M (mute), Page Up and Page Down
-  (channel).
+  (channel). On the setup form, Esc closes the panel.
 - **One power button.** It turns the TV on with Wake-on-LAN when it is off or
   in standby, and sends the power key when it is on.
 - **Clear status.** The footer says "Conectada", "Conectando…", "Permita o
@@ -40,7 +50,6 @@ off, change the volume or mute it without opening the window.
   acesso" (with a "Tentar de novo" button), next to the TV's model.
 - **Pairs once.** The TV asks "Allow this device?" the first time; the token it
   hands out is kept in the macOS Keychain, so it never asks again.
-- **Manter na frente** keeps the remote above other windows.
 
 Out of scope for now: a phone remote, opening at login, typing text on the
 TV, launching TV apps, more than one TV, and network discovery.
@@ -66,7 +75,7 @@ make run        # build and open the app
 ```
 
 The built app is `DerivedData/Build/Products/Debug/TVRemote.app`; copy it to
-`/Applications` and keep it in the Dock. The Xcode project is generated and
+`/Applications` and open it; its icon appears in the menu bar. The Xcode project is generated and
 not committed; edit `project.yml` and run `make generate` again.
 
 The app is signed to run locally (ad-hoc) and is not sandboxed. It is meant
@@ -74,7 +83,8 @@ for personal use and is not notarized.
 
 ### First launch
 
-1. Turn the TV on and open the app. The window shows **Configurar TV**.
+1. Turn the TV on, open the app and click the TV icon in the menu bar. The
+   panel shows **Configurar TV**.
 2. Check the TV's address (default `192.168.1.6`; on the TV: Configurações ›
    Geral › Rede › Status da rede) and press **Conectar**.
 3. macOS asks whether the app may find devices on the local network. Allow it,
@@ -90,15 +100,13 @@ item. Choose **Always Allow**: every ad-hoc build has a new signature.
 
 | To | Do |
 | --- | --- |
-| Show or hide the remote | Click the Dock icon. |
-| Turn the TV on or off | The red power button, or the Dock icon's menu. |
-| Change the volume without the window | Right-click the Dock icon › "Volume +" or "Volume −". |
+| Show or hide the remote | Click the TV icon in the menu bar; Esc or a click elsewhere closes it. |
+| Turn the TV on or off | The red power button. |
 | Navigate menus | The directional pad, or the arrow keys and Return. |
 | Go back or home | "Voltar" / "Início", or Esc / H. |
-| Keep the remote above other windows | "…" › **Manter na frente**. |
 | Change the TV's address | "…" › **Configurações da TV**. |
 | Unpair | "…" › **Configurações da TV** › **Esquecer TV**. |
-| Quit | "…" › **Sair**, or Cmd+Q. |
+| Quit | "…" › **Sair**. |
 
 ### How it works
 
@@ -119,12 +127,15 @@ item. Choose **Always Allow**: every ad-hoc build has a new signature.
 - **Turning on.** While the TV is off its port 8002 is closed, so the app
   sends a Wake-on-LAN magic packet (6 × `0xFF`, then the MAC address 16 times)
   three times to UDP port 9 at the broadcast address of the Mac's network the
-  TV is on. If it does not wake, turn on Configurações › Geral › Rede ›
+  TV is on. For about 20 s after it is turned off the TV still reports
+  standby and ignores the packet (its port 8002 accepts connections but never
+  greets), so the app sends the packet again after every check until the TV
+  is on, for up to 40 s. If it does not wake, turn on Configurações › Geral › Rede ›
   Configurações avançadas › **Ligar com celular** on the TV.
 - **Storage.** Address, name, model and MAC address in the app's
   preferences; the token in the Keychain (service `com.carloseduardo.TVRemote`).
-- **Structure.** An AppKit app delegate owns the window and the Dock icon;
-  the views are SwiftUI; one `@Observable` `RemoteModel` holds the state and
+- **Structure.** A SwiftUI `MenuBarExtra` (window style, `LSUIElement`) holds
+  the panel, placed and watched the same way as HomeView's; one `@Observable` `RemoteModel` holds the state and
   talks to the TV through small protocols (`DeviceInfoFetching`,
   `RemoteConnection`, `TVWaking`), so it is unit-tested with fakes.
 
@@ -132,11 +143,11 @@ item. Choose **Always Allow**: every ad-hoc build has a new signature.
 
 ```
 TVRemote/
-  App/              main, app delegate, Dock click and menu, menus, keyboard
+  App/              main, menu bar panel placement and visibility, keyboard
   TV/               keys, messages, device info, WebSocket channel, Wake-on-LAN
   Storage/          Keychain and settings stores
   Model/            RemoteModel and the footer status
-  Views/            window header and footer, setup form, remote pad
+  Views/            panel header and footer, setup form, remote pad
   Assets.xcassets/  the app icon (drawn by Scripts/make-icon.swift)
 TVRemoteTests/      unit tests (XCTest)
 docs/               verification against the real TV
@@ -149,16 +160,17 @@ project.yml         XcodeGen project spec
 
 - `make test` runs the unit tests. They cover the message format, device info
   parsing, the magic packet and broadcast address, the Keychain and settings
-  stores, pairing, power state, the connection's lifecycle, keys, the Dock
-  click and menu, the menus and the keyboard. They never contact the TV.
-- `TEST_RUNNER_RENDER_DIR=/tmp/render make test` also renders the window's
+  stores, pairing, power state, the connection's lifecycle, keys, the panel's
+  placement under the menu bar icon and the keyboard. They never contact the TV.
+- `TEST_RUNNER_RENDER_DIR=/tmp/render make test` also renders the panel's
   screens to PNG files, to check layouts without opening the app. Menus and
   text fields appear as placeholders in these renders.
 - Logs: `/usr/bin/log stream --info --predicate 'subsystem == "com.carloseduardo.TVRemote"'`.
-- Things that need the real TV or the Dock are checked by hand; the results
+- Things that need the real TV or the menu bar are checked by hand; the results
   are in [`docs/verification.md`](docs/verification.md).
 - The work is planned with [OpenSpec](https://github.com/Fission-AI/OpenSpec)
-  (`openspec/`). Commits follow Conventional Commits.
+  (see [Planning artifacts](#planning-artifacts)). Commits follow Conventional
+  Commits.
 
 ### Uninstalling
 
@@ -174,6 +186,23 @@ project.yml         XcodeGen project spec
    (Configurações › Geral › Gerenciador de dispositivos externos ›
    Gerenciador de conexão de dispositivos).
 
+## Planning artifacts
+
+The app was planned spec-first with OpenSpec, in the change
+[`openspec/changes/dock-tv-remote/`](openspec/changes/dock-tv-remote/):
+
+| Artifact | What it holds |
+| --- | --- |
+| [`proposal.md`](openspec/changes/dock-tv-remote/proposal.md) | Why the app exists, what it changes and what is out of scope. |
+| [`design.md`](openspec/changes/dock-tv-remote/design.md) | Technical decisions: lifecycle, the TV layer behind protocols, the model, keyboard, visual style, risks. |
+| [`specs/`](openspec/changes/dock-tv-remote/specs/) | Requirements and scenarios for [the app shell](openspec/changes/dock-tv-remote/specs/dock-app/spec.md), [pairing](openspec/changes/dock-tv-remote/specs/tv-pairing/spec.md), [the remote](openspec/changes/dock-tv-remote/specs/remote-control/spec.md) and [power](openspec/changes/dock-tv-remote/specs/tv-power/spec.md). |
+| [`tasks.md`](openspec/changes/dock-tv-remote/tasks.md) | The implementation checklist, one commit per task group. |
+| [`docs/verification.md`](docs/verification.md) | What was checked by hand against the real TV, and the results. |
+
+The app started out in the Dock and later moved to the menu bar. The specs
+describe the menu bar app; the proposal, design and tasks still tell the
+original Dock plan.
+
 ## The Python proof of concept
 
 ```sh
@@ -183,7 +212,9 @@ python3 tv.py KEY_MUTE   # later runs use the saved token.txt (git-ignored)
 python3 wol.py           # turn the TV on from standby
 ```
 
-Set `TV_IP` in `tv.py` and the MAC address in `wol.py` for your TV.
+Set `TV_IP` in `tv.py` and the MAC address in `wol.py` for your TV (`wol.py`
+ships with a placeholder; `wifiMac` in `http://TV:8001/api/v2/` gives the
+TV's Wi-Fi MAC address).
 
 ## Privacy
 
