@@ -2,8 +2,8 @@ import Foundation
 import Observation
 import os
 
-/// Everything the window, the Dock menu and the keyboard act on: the saved
-/// TV, its power state, the remote control channel and the window's state.
+/// Everything the panel and the keyboard act on: the saved TV, its power
+/// state, the remote control channel and whether the panel is open.
 @MainActor
 @Observable
 final class RemoteModel {
@@ -52,10 +52,6 @@ final class RemoteModel {
     private(set) var isPairing = false
     private(set) var setupError: String?
     private(set) var isWindowVisible = false
-    private(set) var keepsOnTop = false
-
-    /// The delegate applies "Manter na frente" to the window.
-    @ObservationIgnored var onKeepsOnTopChange: ((Bool) -> Void)?
 
     @ObservationIgnored private let store: TVSettingsStore
     @ObservationIgnored private let deviceInfo: DeviceInfoFetching
@@ -86,12 +82,11 @@ final class RemoteModel {
     /// Loads the saved TV and shows the remote, or setup when there is none.
     func start() {
         settings = store.load()
-        keepsOnTop = store.keepsOnTop
         route = settings == nil ? .setup : .remote
         restartPolling()
     }
 
-    /// The window was shown or hidden (or covered completely).
+    /// The panel was opened or closed.
     func windowVisibilityChanged(_ visible: Bool) {
         guard visible != isWindowVisible else { return }
         isWindowVisible = visible
@@ -128,12 +123,6 @@ final class RemoteModel {
     /// The address the setup form starts with.
     var setupHost: String {
         settings?.host ?? TVSettings.defaultHost
-    }
-
-    func setKeepsOnTop(_ on: Bool) {
-        keepsOnTop = on
-        store.keepsOnTop = on
-        onKeepsOnTopChange?(on)
     }
 
     // MARK: - Setup

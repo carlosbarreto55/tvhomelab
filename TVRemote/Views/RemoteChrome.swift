@@ -1,9 +1,6 @@
 import AppKit
 import SwiftUI
 
-/// Height of the window's title bar with its unified toolbar; the header fills it.
-let headerHeight: CGFloat = 52
-
 struct RemoteHeader: View {
     let model: RemoteModel
 
@@ -16,10 +13,8 @@ struct RemoteHeader: View {
             RemoteMenu(model: model)
         }
         .buttonStyle(.borderless)
-        // Room for the close and minimize buttons.
-        .padding(.leading, 78)
-        .padding(.trailing, 12)
-        .frame(height: headerHeight)
+        .padding(.horizontal, 12)
+        .frame(height: 40)
     }
 
     private var title: String {
@@ -39,10 +34,6 @@ struct RemoteMenu: View {
         Menu {
             Button("Configurações da TV") { model.openSettings() }
                 .disabled(model.settings == nil || model.route == .setup)
-            Toggle("Manter na frente", isOn: Binding(
-                get: { model.keepsOnTop },
-                set: { model.setKeepsOnTop($0) }
-            ))
             Divider()
             Button("Sair") { NSApp.terminate(nil) }
         } label: {

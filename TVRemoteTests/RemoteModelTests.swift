@@ -84,15 +84,4 @@ final class RemoteModelTests: RemoteModelTestCase {
         XCTAssertTrue(RemoteStatus.denied.offersRetry)
         XCTAssertFalse(RemoteStatus.off.offersRetry)
     }
-
-    func testKeepsOnTopIsSavedAndReported() throws {
-        var reported: [Bool] = []
-        let model = try makeModel()
-        model.onKeepsOnTopChange = { reported.append($0) }
-        model.setKeepsOnTop(true)
-        XCTAssertTrue(model.keepsOnTop)
-        XCTAssertTrue(store.keepsOnTop)
-        XCTAssertEqual(reported, [true])
-        XCTAssertTrue(try makeModel().keepsOnTop, "remembered across launches")
-    }
 }

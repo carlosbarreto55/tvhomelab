@@ -19,7 +19,6 @@ struct TVSettingsStore {
         static let mac = "tv.mac"
         static let name = "tv.name"
         static let model = "tv.model"
-        static let keepsOnTop = "window.keepsOnTop"
     }
 
     var defaults: UserDefaults = .standard
@@ -64,10 +63,5 @@ struct TVSettingsStore {
         for key in [Key.host, Key.mac, Key.name, Key.model] {
             defaults.removeObject(forKey: key)
         }
-    }
-
-    var keepsOnTop: Bool {
-        get { defaults.bool(forKey: Key.keepsOnTop) }
-        nonmutating set { defaults.set(newValue, forKey: Key.keepsOnTop) }
     }
 }

@@ -67,10 +67,4 @@ final class TVSettingsStoreTests: XCTestCase {
         XCTAssertNil(store.load())
         XCTAssertNil(try store.keychain.read())
     }
-
-    func testKeepsOnTop() {
-        XCTAssertFalse(store.keepsOnTop)
-        store.keepsOnTop = true
-        XCTAssertTrue(store.keepsOnTop)
-    }
 }

@@ -1,15 +1,21 @@
-import AppKit
+import SwiftUI
 
-/// Runs the app with an AppKit delegate, which owns the remote window and
-/// the Dock icon's behavior (see design.md, decision 1).
+/// Lives in the menu bar only (`LSUIElement`): the remote is a panel under
+/// the menu bar icon, like HomeView's.
 @main
-enum TVRemoteMain {
-    @MainActor
-    static func main() {
-        let app = NSApplication.shared
-        let delegate = AppDelegate()
-        app.delegate = delegate
-        app.setActivationPolicy(.regular)
-        app.run()
+struct TVRemoteApp: App {
+    @State private var model: RemoteModel
+
+    init() {
+        let model = RemoteModel()
+        model.start()
+        _model = State(initialValue: model)
+    }
+
+    var body: some Scene {
+        MenuBarExtra("Controle TV", systemImage: "tv") {
+            RemoteView(model: model)
+        }
+        .menuBarExtraStyle(.window)
     }
 }

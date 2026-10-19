@@ -1,4 +1,4 @@
-/// The keyboard as a remote, while the remote window is in front.
+/// The keyboard as a remote, while the panel is open on the remote.
 enum KeyboardShortcuts {
     /// The remote key for a key press, or `nil` to let the press through.
     static func key(keyCode: UInt16, characters: String?) -> RemoteKey? {

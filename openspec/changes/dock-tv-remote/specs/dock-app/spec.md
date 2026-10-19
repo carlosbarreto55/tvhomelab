@@ -1,66 +1,43 @@
 ## ADDED Requirements
 
-### Requirement: Dock app
-The app SHALL be a regular macOS app with an icon in the Dock and an entry in the Cmd+Tab app switcher. Its Dock icon SHALL show a remote control. On launch it SHALL open the remote window.
+### Requirement: Menu bar app
+The app SHALL live in the menu bar only (`LSUIElement`): no Dock icon, no entry in the Cmd+Tab app switcher, and no window at launch. Its menu bar icon SHALL show a TV.
 
 #### Scenario: Launching the app
 - **WHEN** the person opens the app from Finder
-- **THEN** the app's icon appears in the Dock and the remote window opens
+- **THEN** a TV icon appears in the menu bar, no icon appears in the Dock, and no window opens
 
-### Requirement: Remote window
-The remote window SHALL be a small fixed-size window with the standard close and minimize buttons, no visible title bar, and HomeView's panel layout: a header with the title and a "…" menu button, the content, and, on the remote, a footer with a colored status dot and status text. The header title SHALL be the TV's name ("TV Cadu") on the remote and "Configurar TV" on the setup form. The window SHALL be movable by dragging its background, and SHALL reopen where it was last placed.
+### Requirement: Remote panel
+The remote SHALL be a fixed-width panel below the menu bar icon, laid out like HomeView's: a header with the title and a "…" menu button, the content, and, on the remote, a footer with a colored status dot and status text. The header title SHALL be the TV's name ("TV Cadu") on the remote and "Configurar TV" on the setup form. The panel's top-left corner SHALL be at the icon's bottom-right corner, moved left only as much as needed to stay on screen.
 
 #### Scenario: Remote layout
-- **WHEN** a TV is paired and the window is open
-- **THEN** the window shows the header with "TV Cadu" and the "…" button, the remote's buttons, and the footer with the status
+- **WHEN** a TV is paired and the panel is open
+- **THEN** the panel shows the header with "TV Cadu" and the "…" button, the remote's buttons, and the footer with the status
 
-#### Scenario: Window position is remembered
-- **WHEN** the person moves the window, quits the app and opens it again
-- **THEN** the window opens where it was
+#### Scenario: Icon near the right edge
+- **WHEN** the menu bar icon is too close to the screen's right edge for the panel to fit to its right
+- **THEN** the panel moves left just enough to stay on screen
 
-### Requirement: Showing and hiding from the Dock
-Clicking the Dock icon SHALL show the remote window and bring it to the front when the window is hidden, closed, minimized or behind other apps' windows. Clicking the Dock icon while the app is already active and the remote window is in front SHALL hide the window. Closing the window SHALL hide it without quitting the app.
+### Requirement: Opening and closing the panel
+Clicking the menu bar icon SHALL open the panel, and clicking it again SHALL close it. Clicking anywhere outside the panel SHALL close it. Esc SHALL close it except on the remote, where Esc is the "Voltar" key, and while a text field is being edited.
 
-#### Scenario: Bringing the remote forward
-- **WHEN** the remote window is open behind another app's window and the person clicks the Dock icon
-- **THEN** the remote window comes to the front and is not hidden
+#### Scenario: Opening the remote
+- **WHEN** the person clicks the TV icon in the menu bar
+- **THEN** the panel opens below the icon on the remote, or on the setup form when no TV is paired
 
-#### Scenario: Hiding with a second click
-- **WHEN** the remote window is in front and the person clicks the Dock icon
-- **THEN** the remote window hides and the app keeps running with its Dock icon
+#### Scenario: Closing with a click elsewhere
+- **WHEN** the panel is open and the person clicks another app's window
+- **THEN** the panel closes and the app keeps running in the menu bar
 
-#### Scenario: Reopening after closing
-- **WHEN** the person closes the remote window with its close button or Cmd+W, then clicks the Dock icon
-- **THEN** the remote window opens again
-
-### Requirement: Dock quick actions
-Right-clicking (or long-pressing) the Dock icon SHALL show, above macOS's own items, a disabled line with the TV's name and status (for example "TV Cadu — Conectada"), then the actions that fit the TV's state: "Desligar TV", "Volume +", "Volume −" and "Mudo" when the TV is on, and "Ligar TV" when it is in standby or off. The actions SHALL work without opening the remote window. When no TV is paired, the menu SHALL offer only "Configurar TV…", which opens the window on the setup form.
-
-#### Scenario: Volume from the Dock
-- **WHEN** the TV is on and the person chooses "Volume +" from the Dock icon's menu while the remote window is hidden
-- **THEN** the TV's volume goes up one step and the remote window stays hidden
-
-#### Scenario: Turning on from the Dock
-- **WHEN** the TV is off and the person opens the Dock icon's menu
-- **THEN** the menu shows "TV Cadu — Desligada" and "Ligar TV", and no volume or mute items
-
-#### Scenario: Nothing paired yet
-- **WHEN** no TV is paired and the person opens the Dock icon's menu
-- **THEN** the menu shows "Configurar TV…", and choosing it opens the window on the setup form
-
-### Requirement: Window menu
-The "…" button SHALL open a menu with, in order: "Configurações da TV", a "Manter na frente" item with a checkmark when it is on, and "Sair". "Manter na frente" SHALL keep the remote window above other apps' windows, and SHALL be remembered across launches. "Sair" SHALL close the connection to the TV and quit the app.
-
-#### Scenario: Keeping the remote in front
-- **WHEN** the person turns on "Manter na frente" and then clicks another app's window
-- **THEN** the remote window stays visible above that window
+### Requirement: Panel menu
+The "…" button SHALL open a menu with, in order: "Configurações da TV" and "Sair". "Sair" SHALL close the connection to the TV and quit the app.
 
 #### Scenario: Quitting
 - **WHEN** the person chooses "Sair" from the "…" menu
-- **THEN** the app's process ends and its icon leaves the Dock (unless the person keeps it in the Dock)
+- **THEN** the app's process ends and its icon leaves the menu bar
 
-### Requirement: Standard menus
-The app's menu bar SHALL have the app menu ("Sobre", "Ocultar", "Sair" with Cmd+Q), an "Editar" menu with the standard text editing commands so the address field supports copy and paste, and a "Janela" menu with "Fechar" (Cmd+W) and "Minimizar" (Cmd+M).
+### Requirement: Text editing
+The setup form's address field SHALL support the standard text editing shortcuts (Cmd+X, Cmd+C, Cmd+V, Cmd+A, Cmd+Z).
 
 #### Scenario: Pasting the address
 - **WHEN** the setup form is open and the person presses Cmd+V in the address field

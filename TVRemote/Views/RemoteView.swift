@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// The window's content: header, the setup form or the remote, and the footer.
+/// The panel under the menu bar icon: header, the setup form or the remote,
+/// and the footer.
 struct RemoteView: View {
     let model: RemoteModel
 
@@ -15,8 +16,22 @@ struct RemoteView: View {
             }
         }
         .frame(width: 300)
-        // The header sits in the (transparent) title bar, next to the window buttons.
-        .ignoresSafeArea()
+        .background {
+            PanelObserver(onChange: model.windowVisibilityChanged, onKey: handleKey)
+        }
+    }
+
+    /// The keyboard works as the remote; Esc closes the panel elsewhere.
+    private func handleKey(_ keyCode: UInt16, _ characters: String?) -> Bool {
+        if model.route == .remote, let key = KeyboardShortcuts.key(keyCode: keyCode, characters: characters) {
+            model.press(key)
+            return true
+        }
+        if keyCode == 53 { // Esc
+            MenuBarPanel.close()
+            return true
+        }
+        return false
     }
 
     @ViewBuilder

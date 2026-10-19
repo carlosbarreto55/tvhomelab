@@ -33,6 +33,7 @@ targets:
         # Merged into the generated Info.plist: ATS settings for the TV on the LAN.
         INFOPLIST_FILE: TVRemote/Info.plist
         INFOPLIST_KEY_CFBundleDisplayName: Controle TV
+        INFOPLIST_KEY_LSUIElement: YES
         INFOPLIST_KEY_NSPrincipalClass: NSApplication
         INFOPLIST_KEY_NSLocalNetworkUsageDescription: O Controle TV precisa acessar a rede local para controlar e ligar a sua TV.
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
