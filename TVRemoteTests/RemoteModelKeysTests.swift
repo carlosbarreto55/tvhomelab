@@ -86,6 +86,27 @@ final class RemoteModelKeysTests: RemoteModelTestCase {
         XCTAssertEqual(model.power, .on)
     }
 
+    /// Right after it is turned off the TV reports standby and ignores the
+    /// magic packet, so it is sent again on every check until the TV is on.
+    func testWakeIsResentUntilTheTVIsOn() async throws {
+        let model = try makeModel(saved: .paired)
+        info.current = .success(.tvStandby)
+        await model.refreshPower()
+
+        model.turnOn()
+        await model.refreshPower()
+        info.current = .failure(URLError(.timedOut))
+        await model.refreshPower()
+        XCTAssertEqual(waker.wakes.count, 3)
+        XCTAssertEqual(model.status, .waking)
+
+        info.current = .success(.tvOn)
+        await model.refreshPower()
+        await model.refreshPower()
+        XCTAssertEqual(waker.wakes.count, 3, "no more once the TV is on")
+        XCTAssertEqual(model.power, .on)
+    }
+
     func testTVDoesNotWake() async throws {
         var timing = RemoteModel.Timing.fast
         timing.wakeTimeout = 0

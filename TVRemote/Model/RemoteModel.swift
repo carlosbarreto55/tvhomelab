@@ -287,17 +287,23 @@ final class RemoteModel {
 
     /// Sends the Wake-on-LAN magic packet and waits for the TV to report it is on.
     func turnOn() {
-        guard power != .on, let settings, let mac = settings.mac.flatMap(MACAddress.init) else { return }
-        do {
-            try waker.wake(mac, near: settings.host)
-        } catch {
-            Logger.model.error("wake failed: \(String(describing: error), privacy: .public)")
-            return
-        }
+        guard power != .on, sendWake() else { return }
         isWaking = true
         wakeDeadline = Date() + timing.wakeTimeout
         ignoreOnUntil = nil
         restartPolling()
+    }
+
+    @discardableResult
+    private func sendWake() -> Bool {
+        guard let settings, let mac = settings.mac.flatMap(MACAddress.init) else { return false }
+        do {
+            try waker.wake(mac, near: settings.host)
+            return true
+        } catch {
+            Logger.model.error("wake failed: \(String(describing: error), privacy: .public)")
+            return false
+        }
     }
 
     func turnOff() async {
@@ -370,9 +376,16 @@ final class RemoteModel {
             wakeDeadline = nil
             connectIfNeeded()
         } else {
-            if isWaking, let wakeDeadline, Date() >= wakeDeadline {
-                isWaking = false
-                self.wakeDeadline = nil
+            if isWaking, let wakeDeadline {
+                if Date() >= wakeDeadline {
+                    isWaking = false
+                    self.wakeDeadline = nil
+                } else {
+                    // For about 20 s after it is turned off the TV reports
+                    // standby and ignores the magic packet; keep sending it
+                    // until the TV is fully off and wakes.
+                    sendWake()
+                }
             }
             dropConnection()
         }

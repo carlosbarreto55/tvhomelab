@@ -12,11 +12,15 @@ The app SHALL tell whether the TV is on, in standby or off by reading `http://AD
 - **THEN** the footer keeps saying "Conectada"
 
 ### Requirement: Turning the TV on
-When the TV is in standby or off, the power button and "Ligar TV" SHALL send a Wake-on-LAN magic packet (6 bytes of 0xFF followed by the saved MAC address 16 times) three times to UDP port 9 at the broadcast address of the Mac's network interface that is on the TV's subnet (falling back to 255.255.255.255 when none is). The footer SHALL then say "Ligando…" until the TV reports it is on, or for at most 40 seconds. When no MAC address is saved, turning on SHALL be unavailable.
+When the TV is in standby or off, the power button and "Ligar TV" SHALL send a Wake-on-LAN magic packet (6 bytes of 0xFF followed by the saved MAC address 16 times) three times to UDP port 9 at the broadcast address of the Mac's network interface that is on the TV's subnet (falling back to 255.255.255.255 when none is). Until the TV reports it is on, or for at most 40 seconds, the app SHALL send the packet again after every check that finds the TV not on, since for about 20 seconds after it is turned off the TV reports standby and ignores the packet, and the footer SHALL say "Ligando…". When no MAC address is saved, turning on SHALL be unavailable.
 
 #### Scenario: Turning on with the power button
 - **WHEN** the TV is off and the person clicks the power button
 - **THEN** the footer says "Ligando…", the TV turns on, and the footer then says "Conectada" without a prompt on the TV
+
+#### Scenario: Turning on right after turning off
+- **WHEN** the TV was turned off a few seconds ago, still reports standby, and the person clicks the power button
+- **THEN** the footer says "Ligando…" and the TV turns on once its standby period ends, within 40 seconds
 
 #### Scenario: TV does not wake
 - **WHEN** the person clicks the power button but the TV does not answer within 40 seconds
